@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Επιλογή Υλικών v3.4 — ΑΦΟΙ Χουρσουλίδη</title>
+<title>Επιλογή Υλικών v3.5 — ΑΦΟΙ Χουρσουλίδη</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root{--bg:#14181d;--panel:#1c222a;--tile:#232b35;--tile-hi:#2c3744;--line:#323d4a;--text:#e6ebf0;--muted:#8b97a6;--accent:#ffb020;--info:#4aa3ff;--ok:#36c47a;--bad:#ef5b5b;--mavro:#9aa6b3;--r:14px;}
@@ -112,7 +112,7 @@
 </head>
 <body>
 <header>
-  <div class="brand"><b>Επιλογή Υλικών<span class="ver">v3.4</span></b><small>ΑΦΟΙ Χουρσουλίδη</small></div>
+  <div class="brand"><b>Επιλογή Υλικών<span class="ver">v3.5</span></b><small>ΑΦΟΙ Χουρσουλίδη</small></div>
   <div class="spacer"></div>
   <button class="gear-btn" onclick="openGx()" title="Αντιστοίχιση Galaxy">⚙</button>
   <button class="cart-btn" onclick="openCart()"><span class="t">Καλάθι</span><span class="badge" id="badge">0</span></button>
@@ -829,6 +829,16 @@ const DATA={categories:[
   {id:'NRV',name:'Βαλβίδα αντεπιστροφής',icon:'valve',rows:[['Φ110',80.00,'7237/0110'],['Φ125',123.00,'7237/0125'],['Φ160',137.00,'7237/0160'],['Φ200',390.00,'7237/0200'],['Φ250',412.00,'7237/0250'],['Φ315',550.00,'7237/0315']]},
   {id:'SIPH',name:'Μηχανοσίφωνας',icon:'crossover',rows:[['Φ100',27.00,'7238/0100'],['Φ125',36.40,'7238/0125'],['Φ140',38.00,'7238/0140'],['Φ160',67.00,'7238/0160'],['Φ200',150.00,'7238/0200']]},
   ]},
+  {id:'MONOSI',name:'Μονώσεις',icon:'pipe',kind:'list',brandStep:true,subLabel:'πάχος',flatSingle:true,types:[
+  {id:'TUBE9',brand:'9mm',name:'Σωλήνας ISOPIPE TC 9mm',icon:'pipe',rows:[['Φ6',null],['Φ10',null],['Φ12',null],['Φ15',null],['Φ18',null],['Φ20',null],['Φ22',null],['Φ25',null],['Φ28',null],['Φ32',null],['Φ35',null],['Φ42',null],['Φ48',null],['Φ54',null],['Φ60',null],['Φ64',null],['Φ76',null],['Φ88',null],['Φ108',null],['Φ114',null]]},
+  {id:'SHEET9',brand:'9mm',name:'Πάπλωμα ISOPIPE 9mm',icon:'coupling',rows:[['ρολό/φύλλο',null]]},
+  {id:'TUBE13',brand:'13mm',name:'Σωλήνας ISOPIPE TC 13mm',icon:'pipe',rows:[['Φ6',null],['Φ10',null],['Φ12',null],['Φ15',null],['Φ18',null],['Φ20',null],['Φ22',null],['Φ25',null],['Φ28',null],['Φ32',null],['Φ35',null],['Φ42',null],['Φ48',null],['Φ54',null],['Φ60',null],['Φ64',null],['Φ76',null],['Φ88',null],['Φ108',null],['Φ114',null]]},
+  {id:'SHEET13',brand:'13mm',name:'Πάπλωμα ISOPIPE 13mm',icon:'coupling',rows:[['ρολό/φύλλο',null]]},
+  {id:'TUBE19',brand:'19mm',name:'Σωλήνας ISOPIPE TC 19mm',icon:'pipe',rows:[['Φ6',null],['Φ10',null],['Φ12',null],['Φ15',null],['Φ18',null],['Φ22',null],['Φ25',null],['Φ28',null],['Φ32',null],['Φ35',null],['Φ42',null],['Φ48',null],['Φ54',null],['Φ60',null],['Φ64',null],['Φ76',null],['Φ88',null],['Φ108',null],['Φ114',null],['Φ125',null]]},
+  {id:'SHEET19',brand:'19mm',name:'Πάπλωμα ISOPIPE 19mm',icon:'coupling',rows:[['ρολό/φύλλο',null]]},
+  {id:'TUBE25',brand:'25mm',name:'Σωλήνας ISOPIPE TC 25mm',icon:'pipe',rows:[['Φ10',null],['Φ12',null],['Φ15',null],['Φ18',null],['Φ22',null],['Φ25',null],['Φ28',null],['Φ32',null],['Φ35',null],['Φ42',null],['Φ48',null],['Φ54',null],['Φ60',null],['Φ64',null],['Φ76',null],['Φ88',null],['Φ108',null],['Φ114',null]]},
+  {id:'SHEET25',brand:'25mm',name:'Πάπλωμα ISOPIPE 25mm',icon:'coupling',rows:[['ρολό/φύλλο',null]]},
+  ]},
 ]};
 Object.assign(IMG,{MAVRO3K_SOLINA:IMG.SOLINA,MAVRO3K_GON:IMG.GONMMB,MAVRO3K_GONAT:IMG.GONMEB,MAVRO3K_TAF:IMG.TAF,MAVRO3K_SYSAMER:IMG.SYSAM,MAVRO3K_MAST:IMG.MASTEX,MAVRO3K_MUF:IMG.MUFDX});
 const ICONS={
@@ -916,7 +926,7 @@ function renderMain(){
     }
   } else if(state.step==='brand'){
     const c=cat();
-    const SUBICO={'Διακόπτες':'valve','Κολεκτέρ':'coupling','Κολλεκτέρ INOX':'coupling','Ράκορ':'rakor','Λοιπά':'box','Σωλήνες':'pipe','Σύνδεσμοι & δαχτυλίδια':'coupling','Συλλέκτες & ερμάρια':'valve','Πλάκες & στηρίγματα':'box','Γαλακτώματα & πρόσθετα':'box','Αξεσουάρ τοποθέτησης':'clamp'};
+    const SUBICO={'Διακόπτες':'valve','Κολεκτέρ':'coupling','Κολλεκτέρ INOX':'coupling','Ράκορ':'rakor','Λοιπά':'box','9mm':'pipe','13mm':'pipe','19mm':'pipe','25mm':'pipe','Σωλήνες':'pipe','Σύνδεσμοι & δαχτυλίδια':'coupling','Συλλέκτες & ερμάρια':'valve','Πλάκες & στηρίγματα':'box','Γαλακτώματα & πρόσθετα':'box','Αξεσουάρ τοποθέτησης':'clamp'};
     m.innerHTML=`<p class="step-title">2 · ${c.name} — επιλέξτε ${c.subLabel||'μάρκα'}</p><div class="grid">${brandsFor(c).map(b=>`<div class="tile" onclick="pickBrand('${b.replace(/'/g,"\\'")}')">${brandVis(c,b,SUBICO)}<div class="lbl">${b}</div><div class="sub">${typesForBrand2(c,b).length} είδη</div></div>`).join('')}</div>`;
   } else if(state.step==='type'){
     const c=cat();
