@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Επιλογή Υλικών v3.3 — ΑΦΟΙ Χουρσουλίδη</title>
+<title>Επιλογή Υλικών v3.4 — ΑΦΟΙ Χουρσουλίδη</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root{--bg:#14181d;--panel:#1c222a;--tile:#232b35;--tile-hi:#2c3744;--line:#323d4a;--text:#e6ebf0;--muted:#8b97a6;--accent:#ffb020;--info:#4aa3ff;--ok:#36c47a;--bad:#ef5b5b;--mavro:#9aa6b3;--r:14px;}
@@ -112,7 +112,7 @@
 </head>
 <body>
 <header>
-  <div class="brand"><b>Επιλογή Υλικών<span class="ver">v3.3</span></b><small>ΑΦΟΙ Χουρσουλίδη</small></div>
+  <div class="brand"><b>Επιλογή Υλικών<span class="ver">v3.4</span></b><small>ΑΦΟΙ Χουρσουλίδη</small></div>
   <div class="spacer"></div>
   <button class="gear-btn" onclick="openGx()" title="Αντιστοίχιση Galaxy">⚙</button>
   <button class="cart-btn" onclick="openCart()"><span class="t">Καλάθι</span><span class="badge" id="badge">0</span></button>
@@ -491,7 +491,15 @@ const CU=['Φ12','Φ15','Φ18','Φ22','Φ28','Φ35','Φ42','Φ54'];
 const INCH=['1/2','3/4','1','1.1/4','1.1/2','2','2.1/2','3','4'];
 const DATA={categories:[
   {id:'GALV',name:'Γαλβανιζέ',icon:'pipe',kind:'iron',fin:'g'},
-  {id:'MAVRO',name:'Μαύρα',icon:'pipe',kind:'iron',fin:'m',mv:true},
+  {id:'MAVRO3K',name:'Μαύρα 3000 lbs (CO2)',icon:'pipe',kind:'list',mv:true,types:[
+  {id:'SOLINA',name:'Σωλήνα SCH40',icon:'pipe',rows:[['1/2"',null],['3/4"',null],['1"',null],['1 1/4"',null],['1 1/2"',null],['2"',null]]},
+  {id:'GON',name:'Γωνία',icon:'elbow90',rows:[['1/2"',null],['3/4"',null],['1"',null],['1 1/4"',null],['1 1/2"',null],['2"',null]]},
+  {id:'GONAT',name:'Γωνία ΑΘ',icon:'elbow90',rows:[['1/2"',null],['3/4"',null],['1"',null],['1 1/4"',null],['1 1/2"',null],['2"',null]]},
+  {id:'TAF',name:'Ταφ',icon:'tee',rows:[['1/2"',null],['3/4"',null],['1"',null],['1 1/4"',null],['1 1/2"',null],['2"',null]]},
+  {id:'SYSAMER',name:'Συστολή Αμερικής',icon:'reducer',rows:[['3/4"x1/2"',null],['1"x1/2"',null],['1"x3/4"',null],['1 1/4"x1/2"',null],['1 1/4"x3/4"',null],['1 1/4"x1"',null],['1 1/2"x1/2"',null],['1 1/2"x3/4"',null],['1 1/2"x1"',null],['1 1/2"x1 1/4"',null],['2"x1/2"',null],['2"x3/4"',null],['2"x1"',null],['2"x1 1/4"',null],['2"x1 1/2"',null]]},
+  {id:'MAST',name:'Μαστός (νίπελ)',icon:'nipple',rows:[['1/2"',null],['3/4"',null],['1"',null],['1 1/4"',null],['1 1/2"',null],['2"',null]]},
+  {id:'MUF',name:'Μούφα',icon:'moufa',rows:[['1/2"',null],['3/4"',null],['1"',null],['1 1/4"',null],['1 1/2"',null],['2"',null]]},
+  ]},
   {id:'CU',name:'Χάλκινα',icon:'copper',kind:'cu'},
   {id:'ACR',name:'Χάλκινα ACR',icon:'copper',kind:'acr'},
   {id:'PEX',name:'Pex-Al-Pex',icon:'groove',kind:'list',types:[
@@ -803,15 +811,7 @@ const DATA={categories:[
 {id:'SIFON75',name:'Σιφώνι δαπέδου έξοδος Φ75',icon:'box',rows:[['Πλαστική σχάρα',11.60,'710010075'],['Μεταλλική σχάρα',13.10,'710020075'],['Σώμα σιφωνιού',9.40,'710030075']]}
 ]},
   {id:'OTH',name:'Άλλο',icon:'box',kind:'todo',sizes:INCH,types:[{id:'GEN',name:'Γενικό υλικό',icon:'box'}]},
-  {id:'MAVRO3K',name:'Μαύρα 3000 lbs (CO2)',icon:'pipe',kind:'list',mv:true,types:[
-  {id:'SOLINA',name:'Σωλήνα SCH40',icon:'pipe',rows:[['1/2"',null],['3/4"',null],['1"',null],['1 1/4"',null],['1 1/2"',null],['2"',null]]},
-  {id:'GON',name:'Γωνία',icon:'elbow90',rows:[['1/2"',null],['3/4"',null],['1"',null],['1 1/4"',null],['1 1/2"',null],['2"',null]]},
-  {id:'GONAT',name:'Γωνία ΑΘ',icon:'elbow90',rows:[['1/2"',null],['3/4"',null],['1"',null],['1 1/4"',null],['1 1/2"',null],['2"',null]]},
-  {id:'TAF',name:'Ταφ',icon:'tee',rows:[['1/2"',null],['3/4"',null],['1"',null],['1 1/4"',null],['1 1/2"',null],['2"',null]]},
-  {id:'SYSAMER',name:'Συστολή Αμερικής',icon:'reducer',rows:[['3/4"x1/2"',null],['1"x1/2"',null],['1"x3/4"',null],['1 1/4"x1/2"',null],['1 1/4"x3/4"',null],['1 1/4"x1"',null],['1 1/2"x1/2"',null],['1 1/2"x3/4"',null],['1 1/2"x1"',null],['1 1/2"x1 1/4"',null],['2"x1/2"',null],['2"x3/4"',null],['2"x1"',null],['2"x1 1/4"',null],['2"x1 1/2"',null]]},
-  {id:'MAST',name:'Μαστός (νίπελ)',icon:'nipple',rows:[['1/2"',null],['3/4"',null],['1"',null],['1 1/4"',null],['1 1/2"',null],['2"',null]]},
-  {id:'MUF',name:'Μούφα',icon:'moufa',rows:[['1/2"',null],['3/4"',null],['1"',null],['1 1/4"',null],['1 1/2"',null],['2"',null]]},
-  ]},
+  {id:'MAVRO',name:'Μαύρα',icon:'pipe',kind:'iron',fin:'m',mv:true},
   {id:'TERRAPAL',name:'Υπόνομος PVC (TERRAPAL)',icon:'pipe',kind:'list',group:'Αποχέτευση',types:[
   {id:'SPIPE',name:'Σωλήνας TERRAPAL SDR-41',icon:'pipe',rows:[['Φ110 6m',6.70,'5075/41110'],['Φ125 6m',7.55,'5075/41125'],['Φ160 6m',11.90,'5075/41160'],['Φ200 6m',18.00,'5075/41200'],['Φ250 6m',29.40,'5075/41250'],['Φ315 6m',46.50,'5075/41315'],['Φ355 6m',61.00,'5075/41355'],['Φ400 6m',78.00,'5075/41400'],['Φ500 6m',128.00,'5075/41500'],['Φ630 6m',205.00,'5075/41630'],['Φ110 3m',6.80,'5075/411103'],['Φ125 3m',7.70,'5075/411253'],['Φ160 3m',12.10,'5075/411603'],['Φ200 3m',18.50,'5075/412003']]},
   {id:'RING',name:'Ελαστικός δακτύλιος',icon:'coupling',rows:[['Φ110',0.90,'7005/0110'],['Φ125',0.98,'7005/0125'],['Φ160',1.13,'7005/0160'],['Φ200',1.50,'7005/0200'],['Φ250',3.75,'7005/0250'],['Φ315',6.25,'7005/0315'],['Φ355',8.15,'7005/0355'],['Φ400',8.50,'7005/0400'],['Φ500',18.00,'7005/0500'],['Φ630',26.50,'7005/0630']]},
@@ -930,10 +930,10 @@ function renderMain(){
       m.innerHTML=`<p class="step-title">3 · ${t.name} ${c.name} — επιλέξτε διατομή</p><div class="grid sizes">${bigs.map(big=>`<div class="tile size-tile ${c.mv?'mv':''}" onclick="setBig('${big}')">${pic((IMG[imgKey(c,t)+'__'+big]?imgKey(c,t)+'__'+big:imgKey(c,t)),c.mv,t.icon)}<div class="lbl">${dlBig(c,big)}</div><div class="sub">${rowsForBig(c,t,big).length} ${isReducer(t)?'συνδ.':'επιλογές'}</div></div>`).join('')}</div>`;
     } else if(is2step(c,t)){
       const combos=rowsForBig(c,t,state.bigSize);
-      m.innerHTML=`<p class="step-title">4 · ${t.name} ${dlBig(c,state.bigSize)} ${c.name} — πατήστε για ποσότητα</p><div class="grid sizes">${combos.map(r=>{const code=codeFor(c,t,r.label);const q=state.cart[code]?state.cart[code].qty:0;return `<div class="tile size-tile ${c.mv?'mv':''}" onclick="openKeypad('${r.label.replace(/'/g,"\\'")}')"><div class="idtag">#${NUM(code)}</div>${q?`<div class="qbadge">${q}</div>`:''}${pic((IMG[imgKey(c,t)+'__'+state.bigSize]?imgKey(c,t)+'__'+state.bigSize:imgKey(c,t)),c.mv,t.icon)}<div class="lbl">${isReducer(t)?dlCombo(c,r.label):(isGrouped(c,t)?(r.label.split('/').slice(1).join('/').trim()+((c.kind==='acr'||c.kind==='iron'||c.id==='VIC')?'"':'')):dl(c,r.label))}</div>${(SHOW_PRICES&&r.price!=null)?`<div class="price">${eur(r.price)}</div>`:''}</div>`;}).join('')}</div>`;
+      m.innerHTML=`<p class="step-title">4 · ${t.name} ${dlBig(c,state.bigSize)} ${c.name} — πατήστε για ποσότητα</p><div class="grid sizes">${combos.map(r=>{const code=codeFor(c,t,r.label);const q=state.cart[code]?state.cart[code].qty:0;return `<div class="tile size-tile ${c.mv?'mv':''}" onclick="openKeypad('${kpArg(r.label)}')"><div class="idtag">#${NUM(code)}</div>${q?`<div class="qbadge">${q}</div>`:''}${pic((IMG[imgKey(c,t)+'__'+state.bigSize]?imgKey(c,t)+'__'+state.bigSize:imgKey(c,t)),c.mv,t.icon)}<div class="lbl">${isReducer(t)?dlCombo(c,r.label):(isGrouped(c,t)?(r.label.split('/').slice(1).join('/').trim()+((c.kind==='acr'||c.kind==='iron'||c.id==='VIC')?'"':'')):dl(c,r.label))}</div>${(SHOW_PRICES&&r.price!=null)?`<div class="price">${eur(r.price)}</div>`:''}</div>`;}).join('')}</div>`;
     } else {
       const rows=sizeRows(c,t);
-      m.innerHTML=`<p class="step-title">3 · ${t.name} ${c.name} — πατήστε διατομή για ποσότητα</p><div class="grid sizes">${rows.map(r=>{const code=codeFor(c,t,r.label);const q=state.cart[code]?state.cart[code].qty:0;return `<div class="tile size-tile ${c.mv?'mv':''}" onclick="openKeypad('${r.label}')"><div class="idtag">#${NUM(code)}</div>${q?`<div class="qbadge">${q}</div>`:''}${pic(imgKey(c,t),c.mv,t.icon)}<div class="lbl">${dl(c,r.label)}</div>${(SHOW_PRICES&&r.price!=null)?`<div class="price">${eur(r.price)}</div>`:''}</div>`;}).join('')}</div>`;
+      m.innerHTML=`<p class="step-title">3 · ${t.name} ${c.name} — πατήστε διατομή για ποσότητα</p><div class="grid sizes">${rows.map(r=>{const code=codeFor(c,t,r.label);const q=state.cart[code]?state.cart[code].qty:0;return `<div class="tile size-tile ${c.mv?'mv':''}" onclick="openKeypad('${kpArg(r.label)}')"><div class="idtag">#${NUM(code)}</div>${q?`<div class="qbadge">${q}</div>`:''}${pic(imgKey(c,t),c.mv,t.icon)}<div class="lbl">${dl(c,r.label)}</div>${(SHOW_PRICES&&r.price!=null)?`<div class="price">${eur(r.price)}</div>`:''}</div>`;}).join('')}</div>`;
     }
   }
 }
@@ -952,6 +952,7 @@ function clearBig(){state.bigSize=null;render();}
 /* ===== keypad ===== */
 const kp={code:null,val:'0',fresh:true,meta:null};
 function metaFor(c,t,label){return {code:codeFor(c,t,label),desc:descFor(c,t,label),unit:UNIT,price:(sizeRows(c,t).find(x=>x.label===label)||{}).price,rcode:(sizeRows(c,t).find(x=>x.label===label)||{}).rcode,icon:t.icon,tid:t.id,mv:!!c.mv,imgkey:imgKey(c,t)};}
+function kpArg(s){return String(s).replace(/&/g,'&amp;').replace(/'/g,"\\'").replace(/"/g,'&quot;');}
 function openKeypad(label){if(MP_VIEW)return;const c=cat(),t=typObj();const meta=metaFor(c,t,label);openKeypadMeta(meta);}
 function openKeypadMeta(meta){kp.meta=meta;kp.code=meta.code;const cur=state.cart[meta.code]?state.cart[meta.code].qty:0;kp.val=String(cur||0);kp.fresh=true;
   $('#kpPic').innerHTML=pic(meta.imgkey,meta.mv,meta.icon);$('#kpDesc').textContent='#'+NUM(meta.code)+' · '+meta.desc;$('#kpPrice').textContent=(SHOW_PRICES&&meta.price!=null)?eur(meta.price)+' / τεμ.':'';
