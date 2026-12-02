@@ -271,7 +271,8 @@ tbody td{padding:9px 11px;font-size:13px;vertical-align:middle}
     <div id="tt-att" class="sec">
       <div style="text-align:center;padding:4px 0 2px">
         <div style="font-size:20px;font-weight:700">🕒 Προσέλευση</div>
-        <div id="att-status" style="margin-top:6px;font-size:15px">—</div>
+        <div id="att-photo" style="margin-top:10px"></div>
+        <div id="att-status" style="margin-top:8px;font-size:15px">—</div>
       </div>
       <div style="display:flex;gap:12px;margin:18px 0 10px">
         <button onclick="attendanceMark('in')" style="flex:1;padding:22px 0;border:none;border-radius:16px;background:#1f9d55;color:#fff;font-size:19px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px #1f9d5533">🟢 Άφιξη</button>
@@ -1097,7 +1098,7 @@ function showTTab(t){
   const idx={home:0,att:1,add:2,log:3,stats:4,order:5,crew:6}[t];
   const btns=document.querySelectorAll('#screen-tech .nb');
   if(btns[idx])btns[idx].classList.add('act');
-  if(t==='log')renderLog();if(t==='stats')renderTStats();if(t==='crew')renderCrewEditor();if(t==='order')initOrderTab();if(t==='att'){document.getElementById('att-msg').innerHTML='';renderAttendance();}
+  if(t==='log')renderLog();if(t==='stats')renderTStats();if(t==='crew')renderCrewEditor();if(t==='order')initOrderTab();if(t==='att'){document.getElementById('att-msg').innerHTML='';renderMyPhoto();renderAttendance();}
 }
 function updateSyncStatus(){
   const o=cfg();const ok=o.url&&o.key;
@@ -1136,6 +1137,15 @@ async function attendanceMark(type){
     err=>{if(confirm('Δεν δόθηκε τοποθεσία ('+(err&&err.message||'')+').\nΝα καταγραφεί χωρίς θέση;'))send(null,null,null);else msg.innerHTML='';},
     {enableHighAccuracy:true,timeout:12000,maximumAge:0}
   );
+}
+async function renderMyPhoto(){
+  const box=document.getElementById('att-photo');if(!box)return;
+  if(!SESSION||!SESSION.tech){box.innerHTML='';return;}
+  const me=SESSION.tech;const o=cfg();let photo='';
+  if(o.url&&o.key){try{const r=await fetch(o.url+'/rest/v1/'+(o.techTable||'technicians')+'?code=eq.'+encodeURIComponent(me.code)+'&select=photo',{headers:{apikey:o.key,'Authorization':'Bearer '+o.key}});if(r.ok){const a=await r.json();photo=(a[0]&&a[0].photo)||'';}}catch(e){}}
+  box.innerHTML='<div onclick="pickTechPhoto(\''+me.code+'\',renderMyPhoto)" title="Η φωτογραφία μου" style="display:inline-flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer">'
+    +'<div style="position:relative">'+avatarImg(photo,me.name,66)+'<span style="position:absolute;right:-2px;bottom:-2px;background:var(--bg2);border:1px solid var(--brd2);border-radius:50%;width:23px;height:23px;display:flex;align-items:center;justify-content:center;font-size:12px">📷</span></div>'
+    +'<span style="font-size:11px;color:var(--txt2)">'+(photo?'Άλλαξε τη φωτογραφία σου':'Πρόσθεσε τη φωτογραφία σου')+'</span></div>';
 }
 async function renderAttendance(){
   const o=cfg();const st=document.getElementById('att-status');const box=document.getElementById('att-today');
@@ -1293,10 +1303,9 @@ async function loadWhPresence(){
         +'<label style="display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;flex-shrink:0">'
         +'<input type="checkbox" '+(conf?'checked':'')+' '+(firstIn?'':'disabled')+' onchange="confirmArrival(\''+(firstIn?firstIn.id:'')+'\',this.checked,loadWhPresence)" style="width:22px;height:22px;accent-color:#15803d">'
         +'<span style="font-size:10px;font-weight:700;color:'+(conf?'#15803d':'var(--txt2)')+'">'+(conf?'✓ Ήρθε':'Ήρθε;')+'</span></label>'
-        +'<button onclick="pickTechPhoto(\''+t.code+'\',loadWhPresence)" title="Φωτογραφία" style="background:var(--bg2);border:1px solid var(--brd2);border-radius:9px;padding:7px 9px;cursor:pointer;flex-shrink:0">📷</button>'
         +'</div>';
     }).join('');
-    const naHtml=notArrived.length?('<div style="margin-top:14px;font-size:11px;color:var(--txt2);text-transform:uppercase;letter-spacing:.05em;font-weight:700;margin-bottom:6px">Δεν έχουν δηλώσει άφιξη</div>'+notArrived.map(t=>'<div style="display:flex;align-items:center;gap:11px;padding:8px 10px;border:1px dashed var(--brd2);border-radius:12px;margin-bottom:6px;opacity:.6">'+avatarImg(t.photo||'',t.name,36)+'<div style="flex:1;font-weight:600;color:var(--txt2)">'+esc(t.name)+'</div><button onclick="pickTechPhoto(\''+t.code+'\',loadWhPresence)" title="Φωτογραφία" style="background:var(--bg2);border:1px solid var(--brd2);border-radius:9px;padding:6px 8px;cursor:pointer">📷</button></div>').join('')):'';
+    const naHtml=notArrived.length?('<div style="margin-top:14px;font-size:11px;color:var(--txt2);text-transform:uppercase;letter-spacing:.05em;font-weight:700;margin-bottom:6px">Δεν έχουν δηλώσει άφιξη</div>'+notArrived.map(t=>'<div style="display:flex;align-items:center;gap:11px;padding:8px 10px;border:1px dashed var(--brd2);border-radius:12px;margin-bottom:6px;opacity:.6">'+avatarImg(t.photo||'',t.name,36)+'<div style="flex:1;font-weight:600;color:var(--txt2)">'+esc(t.name)+'</div></div>').join('')):'';
     list.innerHTML=(rowHtml||'<div style="padding:16px;color:var(--txt2)">Κανείς δεν έχει δηλώσει άφιξη.</div>')+naHtml;
     if(sum)sum.innerHTML='<b style="color:#15803d">'+present+'</b> παρόντες · '+confN+'/'+arrived.length+' επιβεβ.';
   }catch(e){list.innerHTML='<div style="padding:16px;color:#c0392b">Σφάλμα φόρτωσης.</div>';}
