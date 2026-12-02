@@ -622,6 +622,16 @@ tbody td{padding:9px 11px;font-size:13px;vertical-align:middle}
         <div class="toast" id="tg-toast"></div>
       </div>
 
+      <!-- Ωράριο εργασίας -->
+      <div class="cfg-block">
+        <div class="cfg-title"><i class="ti ti-clock-hour-7"></i> Ωράριο εργασίας</div>
+        <p style="font-size:12px;color:var(--txt2);margin-bottom:10px">Για τον υπολογισμό αργοπορίας/πρόωρης αποχώρησης. Άφιξη πριν την έναρξη ΔΕΝ μετράει ως διαφορά.</p>
+        <div style="display:flex;gap:12px">
+          <div class="fl" style="flex:1"><label>Έναρξη</label><input type="time" id="a-shift-start" value="07:00" oninput="saveCfg()"></div>
+          <div class="fl" style="flex:1"><label>Λήξη</label><input type="time" id="a-shift-end" value="15:00" oninput="saveCfg()"></div>
+        </div>
+      </div>
+
       <!-- Έργα -->
       <div class="cfg-block">
         <div class="cfg-title"><i class="ti ti-building"></i> Έργα / Τοποθεσίες</div>
@@ -847,6 +857,9 @@ const PRESET_TGBOT='ChoursoulidisBot'; // username του Telegram bot (χωρί
 // Κωδικοί πρόσβασης — ΚΟΙΝΟΙ σε όλες τις συσκευές (αλλάζουν εδώ στον κώδικα)
 const PRESET_ADMINPW='Afoi*28063';
 const PRESET_WHPW='Apothiki2806';
+// Ωράριο εργασίας (για υπολογισμό αργοπορίας/πρόωρης αποχώρησης) — αλλάζει και από Ρυθμίσεις
+const PRESET_SHIFT_START='07:00';
+const PRESET_SHIFT_END='15:00';
 
 const LS='twl_v5',CS='cfg_v5',SKEY='twl_sess_v1';
 let SESSION=null,adminData=[],adminFlt=[],filterActive=false,editLocalId=null,editAdminId=null,pendingCode='';
@@ -860,9 +873,39 @@ function cfg(){
 }
 function saveCfg(){
   const o=cfg();o.url=gv('a-url');o.key=gv('a-key');o.tgbot=gv('a-tgbot').trim().replace(/^@/,'');
+  const ss=gv('a-shift-start'),se=gv('a-shift-end');if(ss)o.shiftStart=ss;if(se)o.shiftEnd=se;
   localStorage.setItem(CS,JSON.stringify(o));
 }
-function loadCfgUI(){const o=cfg();sv('a-url',o.url||'');sv('a-key',o.key||'');sv('a-tgbot',o.tgbot||'');sv('new-whpw',o.whPw||'')}
+function loadCfgUI(){const o=cfg();sv('a-url',o.url||'');sv('a-key',o.key||'');sv('a-tgbot',o.tgbot||'');sv('new-whpw',o.whPw||'');sv('a-shift-start',o.shiftStart||PRESET_SHIFT_START);sv('a-shift-end',o.shiftEnd||PRESET_SHIFT_END)}
+// ---- Ωράριο & αργοπορία ----
+function shiftStartHM(){return cfg().shiftStart||PRESET_SHIFT_START}
+function shiftEndHM(){return cfg().shiftEnd||PRESET_SHIFT_END}
+function hmToMin(hm){const m=/^(\d{1,2}):(\d{2})$/.exec(hm||'');return m?(+m[1]*60+ +m[2]):null}
+function minOfDay(ts){const d=new Date(ts);return d.getHours()*60+d.getMinutes()}
+function latenessMin(ts){const s=hmToMin(shiftStartHM());if(s==null)return 0;return Math.max(0,minOfDay(ts)-s)} // 0 αν ήρθε νωρίτερα
+function earlyLeaveMin(ts){const e=hmToMin(shiftEndHM());if(e==null)return 0;return Math.max(0,e-minOfDay(ts))} // 0 αν έφυγε μετά τη λήξη
+function fmtMin(m){m=Math.round(m);return m>=60?(Math.floor(m/60)+'ω '+(m%60)+'′'):(m+'′')}
+// ---- Παρατηρήσεις / «ενημέρωσε» στην προσέλευση (admin + αποθήκη) ----
+async function setAttField(id,field,val,cb){
+  if(!id)return;const o=cfg();const body={};body[field]=val;
+  try{const r=await fetch(o.url+'/rest/v1/attendance?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{'Content-Type':'application/json',apikey:o.key,'Authorization':'Bearer '+o.key,'Prefer':'return=minimal'},body:JSON.stringify(body)});
+    if(!r.ok)alert('Δεν αποθηκεύτηκε — έχει γίνει το SQL «05_sql_presence» (informed/note);');}catch(e){}
+  if(typeof cb==='function')cb();
+}
+function attTimesHTML(firstIn,lastOut){
+  let s='🟢 '+(firstIn?attHM(firstIn.ts):'—');
+  if(firstIn){const lm=latenessMin(firstIn.ts);if(lm>0)s+=' <span style="color:#c0392b;font-weight:700">⏱ +'+fmtMin(lm)+' αργοπορία</span>';}
+  if(lastOut){s+=' · 🔴 '+attHM(lastOut.ts);const em=earlyLeaveMin(lastOut.ts);if(em>0)s+=' <span style="color:#c0392b;font-weight:700">↩ '+fmtMin(em)+' νωρίτερα</span>';}
+  return s;
+}
+function attNoteHTML(firstIn){
+  if(!firstIn)return '';
+  const inf=!!firstIn.informed;const note=(firstIn.note||'');const id=firstIn.id;
+  return '<div style="display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap">'
+    +'<label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--txt2);cursor:pointer;white-space:nowrap"><input type="checkbox" '+(inf?'checked':'')+' onchange="setAttField(\''+id+'\',\'informed\',this.checked)" style="width:16px;height:16px;accent-color:#2563eb"> Ενημέρωσε</label>'
+    +'<input type="text" value="'+esc(note).replace(/"/g,'&quot;')+'" placeholder="Παρατηρήσεις…" onchange="setAttField(\''+id+'\',\'note\',this.value)" style="flex:1;min-width:120px;padding:6px 9px;font-size:12px;border:1px solid var(--brd2);border-radius:8px;background:var(--bg2);color:var(--txt)">'
+    +'</div>';
+}
 function gv(id){const e=document.getElementById(id);return e?e.value:''}
 function sv(id,v){const e=document.getElementById(id);if(e)e.value=v}
 function initials(n){const p=(n||'').trim().split(' ').filter(Boolean);return!p.length?'?':p.length===1?p[0][0].toUpperCase():(p[0][0]+p[p.length-1][0]).toUpperCase()}
@@ -1230,11 +1273,14 @@ async function loadPresence(){
       const conf=!!(firstIn&&firstIn.confirmed);
       const loc=evs.filter(e=>e.lat).slice(-1)[0];
       const mapLink=loc?'<a href="https://maps.google.com/?q='+loc.lat+','+loc.lng+'" target="_blank" style="color:#2563eb;text-decoration:none">📍 χάρτης</a>':'<span style="color:var(--txt2);opacity:.5;font-size:12px">χωρίς θέση</span>';
-      return '<div style="display:flex;align-items:center;gap:11px;padding:10px;border:1px solid var(--brd2);border-radius:12px;margin-bottom:8px;background:var(--bg)">'
+      return '<div style="padding:10px;border:1px solid var(--brd2);border-radius:12px;margin-bottom:8px;background:var(--bg)">'
+        +'<div style="display:flex;align-items:center;gap:11px">'
         +avatarImg(_techPhoto[t.code]||'',t.name,42)
         +'<div style="flex:1;min-width:0"><div style="font-weight:700;color:var(--txt)">'+esc(t.name)+(conf?' <span style="font-size:10px;color:#15803d;font-weight:700">✓ επιβεβ.</span>':'')+'</div>'
-        +'<div style="font-size:12.5px;color:var(--txt2)">🟢 '+(firstIn?attHM(firstIn.ts):'—')+(lastOut?(' · 🔴 '+attHM(lastOut.ts)):(isIn?' · <span style="color:#15803d">παρών</span>':''))+' · '+evs.length+' κιν.</div></div>'
-        +'<div style="text-align:right">'+mapLink+'</div></div>';
+        +'<div style="font-size:12.5px;color:var(--txt2)">'+attTimesHTML(firstIn,lastOut)+(isIn&&!lastOut?' · <span style="color:#15803d">παρών</span>':'')+' · '+evs.length+' κιν.</div></div>'
+        +'<div style="text-align:right;flex-shrink:0">'+mapLink+'</div></div>'
+        +attNoteHTML(firstIn)
+        +'</div>';
     }).join('')||'<div style="padding:16px;color:var(--txt2)">Καμία καταγραφή γι\' αυτή την ημέρα.</div>';
     sum.innerHTML='<b style="color:var(--ok)">'+present+'</b> παρόντες τώρα · '+techs.length+' τεχνικοί με κίνηση';
   }catch(e){list.innerHTML='<div style="padding:16px;color:#c0392b">Σφάλμα φόρτωσης.</div>';}
@@ -1251,15 +1297,16 @@ async function exportPresence(){
     const rows=await r.json();if(!rows.length){alert('Καμία καταγραφή στο διάστημα.');return;}
     const g={};
     rows.forEach(x=>{const d=new Date(x.ts);d.setHours(0,0,0,0);const dk=d.toISOString().slice(0,10);const k=x.technician_code+'|'+dk;
-      const e=g[k]=g[k]||{name:x.technician_name||x.technician_code,code:x.technician_code,date:dk,ins:[],outs:[],confirmed:false};
-      if(x.type==='in'){e.ins.push(x);if(x.confirmed)e.confirmed=true;}else e.outs.push(x);});
+      const e=g[k]=g[k]||{name:x.technician_name||x.technician_code,code:x.technician_code,date:dk,ins:[],outs:[],confirmed:false,informed:false,note:''};
+      if(x.type==='in'){e.ins.push(x);if(x.confirmed)e.confirmed=true;if(x.informed)e.informed=true;if(x.note&&!e.note)e.note=x.note;}else e.outs.push(x);});
     const hm=ts=>ts?new Date(ts).toLocaleTimeString('el-GR',{hour:'2-digit',minute:'2-digit'}):'';
     const out=Object.values(g).sort((a,b)=>a.date.localeCompare(b.date)||String(a.name).localeCompare(String(b.name),'el')).map(e=>{
       const firstIn=e.ins[0],lastOut=e.outs[e.outs.length-1];let dur='';
       if(firstIn&&lastOut){const mins=Math.round((new Date(lastOut.ts)-new Date(firstIn.ts))/60000);if(mins>0)dur=Math.floor(mins/60)+':'+String(mins%60).padStart(2,'0');}
-      return {'Ημ/νία':e.date,'Τεχνικός':e.name,'Κωδικός':e.code,'Άφιξη':hm(firstIn&&firstIn.ts),'Αναχώρηση':hm(lastOut&&lastOut.ts),'Διάρκεια':dur,'Επιβεβ. αποθήκης':e.confirmed?'ΝΑΙ':'','Κινήσεις':e.ins.length+e.outs.length};
+      const lm=firstIn?latenessMin(firstIn.ts):0;const em=lastOut?earlyLeaveMin(lastOut.ts):0;
+      return {'Ημ/νία':e.date,'Τεχνικός':e.name,'Κωδικός':e.code,'Άφιξη':hm(firstIn&&firstIn.ts),'Αναχώρηση':hm(lastOut&&lastOut.ts),'Διάρκεια':dur,'Αργοπορία (λεπτά)':lm||'','Πρόωρη αποχ. (λεπτά)':em||'','Ενημέρωσε':e.informed?'ΝΑΙ':'','Παρατηρήσεις':e.note||'','Επιβεβ. αποθήκης':e.confirmed?'ΝΑΙ':'','Κινήσεις':e.ins.length+e.outs.length};
     });
-    const ws=XLSX.utils.json_to_sheet(out,{header:['Ημ/νία','Τεχνικός','Κωδικός','Άφιξη','Αναχώρηση','Διάρκεια','Επιβεβ. αποθήκης','Κινήσεις']});
+    const ws=XLSX.utils.json_to_sheet(out,{header:['Ημ/νία','Τεχνικός','Κωδικός','Άφιξη','Αναχώρηση','Διάρκεια','Αργοπορία (λεπτά)','Πρόωρη αποχ. (λεπτά)','Ενημέρωσε','Παρατηρήσεις','Επιβεβ. αποθήκης','Κινήσεις']});
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Προσέλευση');
     XLSX.writeFile(wb,'προσελευση_'+from.toISOString().slice(0,10)+'_'+to.toISOString().slice(0,10)+'.xlsx');
   }catch(e){alert('Σφάλμα: '+e.message);}
@@ -1296,13 +1343,16 @@ async function loadWhPresence(){
       const last=evs[evs.length-1];const isIn=last.type==='in';if(isIn)present++;
       const conf=!!(firstIn&&firstIn.confirmed);if(conf)confN++;
       const loc=evs.filter(e=>e.lat).slice(-1)[0];
-      return '<div style="display:flex;align-items:center;gap:11px;padding:10px;border:1px solid var(--brd2);border-radius:12px;margin-bottom:8px;background:var(--bg)">'
+      return '<div style="padding:10px;border:1px solid var(--brd2);border-radius:12px;margin-bottom:8px;background:var(--bg)">'
+        +'<div style="display:flex;align-items:center;gap:11px">'
         +avatarImg(_techPhoto[t.code]||'',t.name,44)
         +'<div style="flex:1;min-width:0"><div style="font-weight:700;color:var(--txt)">'+esc(t.name)+'</div>'
-        +'<div style="font-size:12.5px;color:var(--txt2)">🟢 '+(firstIn?attHM(firstIn.ts):'—')+(lastOut?(' · 🔴 '+attHM(lastOut.ts)):'')+(loc?(' · <a href="https://maps.google.com/?q='+loc.lat+','+loc.lng+'" target="_blank" style="color:#2563eb;text-decoration:none">📍</a>'):'')+'</div></div>'
+        +'<div style="font-size:12.5px;color:var(--txt2)">'+attTimesHTML(firstIn,lastOut)+(loc?(' · <a href="https://maps.google.com/?q='+loc.lat+','+loc.lng+'" target="_blank" style="color:#2563eb;text-decoration:none">📍</a>'):'')+'</div></div>'
         +'<label style="display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;flex-shrink:0">'
         +'<input type="checkbox" '+(conf?'checked':'')+' '+(firstIn?'':'disabled')+' onchange="confirmArrival(\''+(firstIn?firstIn.id:'')+'\',this.checked,loadWhPresence)" style="width:22px;height:22px;accent-color:#15803d">'
         +'<span style="font-size:10px;font-weight:700;color:'+(conf?'#15803d':'var(--txt2)')+'">'+(conf?'✓ Ήρθε':'Ήρθε;')+'</span></label>'
+        +'</div>'
+        +attNoteHTML(firstIn)
         +'</div>';
     }).join('');
     const naHtml=notArrived.length?('<div style="margin-top:14px;font-size:11px;color:var(--txt2);text-transform:uppercase;letter-spacing:.05em;font-weight:700;margin-bottom:6px">Δεν έχουν δηλώσει άφιξη</div>'+notArrived.map(t=>'<div style="display:flex;align-items:center;gap:11px;padding:8px 10px;border:1px dashed var(--brd2);border-radius:12px;margin-bottom:6px;opacity:.6">'+avatarImg(t.photo||'',t.name,36)+'<div style="flex:1;font-weight:600;color:var(--txt2)">'+esc(t.name)+'</div></div>').join('')):'';
