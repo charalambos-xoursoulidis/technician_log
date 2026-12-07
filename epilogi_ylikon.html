@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Επιλογή Υλικών v3.7 — ΑΦΟΙ Χουρσουλίδη</title>
+<title>Επιλογή Υλικών v3.8 — ΑΦΟΙ Χουρσουλίδη</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root{--bg:#14181d;--panel:#1c222a;--tile:#232b35;--tile-hi:#2c3744;--line:#323d4a;--text:#e6ebf0;--muted:#8b97a6;--accent:#ffb020;--info:#4aa3ff;--ok:#36c47a;--bad:#ef5b5b;--mavro:#9aa6b3;--r:14px;}
@@ -112,7 +112,7 @@
 </head>
 <body>
 <header>
-  <div class="brand"><b>Επιλογή Υλικών<span class="ver">v3.7</span></b><small>ΑΦΟΙ Χουρσουλίδη</small></div>
+  <div class="brand"><b>Επιλογή Υλικών<span class="ver">v3.8</span></b><small>ΑΦΟΙ Χουρσουλίδη</small></div>
   <div class="spacer"></div>
   <button class="gear-btn" onclick="openGx()" title="Αντιστοίχιση Galaxy">⚙</button>
   <button class="cart-btn" onclick="openCart()"><span class="t">Καλάθι</span><span class="badge" id="badge">0</span></button>
@@ -157,7 +157,7 @@
 <div class="kp-ov" id="kpOv" onclick="kpCancel()"></div>
 <div class="kp" id="kp">
   <div class="kp-head"><div id="kpPic"></div><div class="t"><b id="kpDesc"></b><small id="kpPrice"></small></div></div>
-  <div class="kp-disp"><b id="kpVal">0</b><span>τεμ.</span></div>
+  <div class="kp-disp"><b id="kpVal">0</b><span id="kpUnit">τεμ.</span></div>
   <div class="kp-quick">
     <button onclick="kpAdd(1)">+1</button><button onclick="kpAdd(10)">+10</button>
     <button onclick="kpAdd(50)">+50</button><button onclick="kpAdd(100)">+100</button>
@@ -975,18 +975,22 @@ function clearBig(){state.bigSize=null;render();}
 
 /* ===== keypad ===== */
 const kp={code:null,val:'0',fresh:true,meta:null};
+// Μονάδα μέτρησης: σωλήνες -> μέτρα, ΕΚΤΟΣ από αποχετεύσεις PP (ηχο/απλές) & Rausilento -> τεμάχια
+const PIECE_PIPE_CATS={RAU:1,ATLASPP:1,ECHOSIL:1};
+function pipeMeters(code,desc){return /^Σωλήν/.test(desc||'') && !PIECE_PIPE_CATS[String(code||'').split('-')[0]];}
+function kpUnitShort(code,desc){return pipeMeters(code,desc)?'μ.':'τεμ.';}
 function metaFor(c,t,label){return {code:codeFor(c,t,label),desc:descFor(c,t,label),unit:UNIT,price:(sizeRows(c,t).find(x=>x.label===label)||{}).price,rcode:(sizeRows(c,t).find(x=>x.label===label)||{}).rcode,icon:t.icon,tid:t.id,mv:!!c.mv,imgkey:imgKey(c,t)};}
 function kpArg(s){return String(s).replace(/&/g,'&amp;').replace(/'/g,"\\'").replace(/"/g,'&quot;');}
 function openKeypad(label){if(MP_VIEW)return;const c=cat(),t=typObj();const meta=metaFor(c,t,label);openKeypadMeta(meta);}
 function openKeypadMeta(meta){kp.meta=meta;kp.code=meta.code;const cur=state.cart[meta.code]?state.cart[meta.code].qty:0;kp.val=String(cur||0);kp.fresh=true;
-  $('#kpPic').innerHTML=pic(meta.imgkey,meta.mv,meta.icon);$('#kpDesc').textContent='#'+NUM(meta.code)+' · '+meta.desc;$('#kpPrice').textContent=(SHOW_PRICES&&meta.price!=null)?eur(meta.price)+' / τεμ.':'';
+  $('#kpPic').innerHTML=pic(meta.imgkey,meta.mv,meta.icon);$('#kpDesc').textContent='#'+NUM(meta.code)+' · '+meta.desc;var _u=kpUnitShort(meta.code,meta.desc);var _ue=$('#kpUnit');if(_ue)_ue.textContent=_u;$('#kpPrice').textContent=(SHOW_PRICES&&meta.price!=null)?eur(meta.price)+' / '+_u:'';
   kpDraw();$('#kpOv').classList.add('show');$('#kp').classList.add('show');}
 function kpDraw(){$('#kpVal').textContent=parseInt(kp.val||'0',10);}
 function kpKey(d){if(kp.fresh){kp.val='';kp.fresh=false;}if(kp.val.length<5)kp.val=(kp.val+d);kpDraw();}
 function kpClear(){kp.val='0';kp.fresh=false;kpDraw();}
 function kpBack(){kp.val=kp.val.slice(0,-1)||'0';kp.fresh=false;kpDraw();}
 function kpAdd(n){kp.val=String((parseInt(kp.val||'0',10)||0)+n);kp.fresh=false;kpDraw();}
-function kpConfirm(){const q=parseInt(kp.val||'0',10)||0;setCartQty(kp.meta,q);kpCancel();if(q>0)flash(q+' τεμ. · '+kp.meta.desc);}
+function kpConfirm(){const q=parseInt(kp.val||'0',10)||0;setCartQty(kp.meta,q);kpCancel();if(q>0)flash(q+' '+kpUnitShort(kp.meta.code,kp.meta.desc)+' · '+kp.meta.desc);}
 function kpCancel(){$('#kpOv').classList.remove('show');$('#kp').classList.remove('show');}
 
 function setCartQty(meta,q){const code=meta.code;if(q<=0){delete state.cart[code];}else{if(!state.cart[code])state.cart[code]={...meta,qty:0};state.cart[code].qty=q;}render();saveCatDraft();}
@@ -1113,7 +1117,7 @@ if(!SHOW_PRICES){var _vr=$('#valRow'),_vn=$('#vatNote');if(_vr)_vr.style.display
 const MP_EMBED=new URLSearchParams(location.search).has('embed')||window.parent!==window;
 const MP_VIEW=new URLSearchParams(location.search).has('view'); // προβολή μόνο (χωρίς καλάθι/παραγγελία)
 if(MP_VIEW){document.body.classList.add('view');var _sp=document.querySelector('header .spacer');if(_sp)_sp.insertAdjacentHTML('beforebegin','<span style="font-size:12px;font-weight:700;color:#0f766e;background:#d1fae5;padding:4px 11px;border-radius:20px">👁 Προβολή</span>');}
-function mpUnitFor(desc){return /^Σωλήν/.test(desc||'')?'μέτρα':'τεμάχια';}
+function mpUnitFor(code,desc){return pipeMeters(code,desc)?'μέτρα':'τεμάχια';}
 // Παράγει μικρή μικρογραφία (JPEG ~48px) από την base64 εικόνα του είδους, για να φαίνεται στην παραγγελία
 function mpThumb(dataUrl,px){px=px||48;return new Promise(function(res){
   if(!dataUrl){res('');return;}
@@ -1134,7 +1138,7 @@ async function mpAddToOrder(){
   const items=[];
   for(const i of arr){
     const thumb=await mpThumb(IMG[i.imgkey]||'',48);
-    items.push({item:i.desc,unit:mpUnitFor(i.desc),qty:i.qty,code:i.code,ref:'#'+NUM(i.code),galaxy:(GALAXY[i.code]||i.rcode||''),thumb:thumb,found:(i.found!=null?i.found:null)});
+    items.push({item:i.desc,unit:mpUnitFor(i.code,i.desc),qty:i.qty,code:i.code,ref:'#'+NUM(i.code),galaxy:(GALAXY[i.code]||i.rcode||''),thumb:thumb,found:(i.found!=null?i.found:null)});
   }
   // Στέλνουμε ΟΛΟ το καλάθι (mp-set = πλήρης αντικατάσταση των ειδών καταλόγου στην παραγγελία)
   try{parent.postMessage({type:'mp-set',items:items},'*');}catch(e){}
